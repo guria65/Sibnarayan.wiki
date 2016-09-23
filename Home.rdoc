@@ -1,0 +1,194 @@
+Welcome to the Sibnarayan wiki!
+
+---
+title: "sibknit"
+output:
+ pdf_document:
+     keep_tex: true
+---
+## The measures of association
+    Rule of Thumb for Interpreting the  Magnitude (i.e. ignoring the sign/direction)
+of the various measures of association we will be examining is as follows:
+
+    
+    .00 to <.10		“no relationship”
+	.10 to <.30		“weak relationship”
+	.30 to <.50		“moderate relationship”
+	.50 to 1.00		“strong relationship”
+
+```{r}
+library(stringr)
+library(vcd)
+library(nnet)
+library(ggplot2)
+library(reshape2)
+library(grDevices)
+source("~/Desktop/R/Measures.R")
+#d= read.csv("~/Desktop/kk/bg1112.csv")
+#dd=data.frame(age=d$age, sex=d$sex, ptb=d$PTB,edn=d$EDN,occ=d$OCC,bmi=d$BMI,
+ #             hiv=str_trim(d$HIV),out=g,smo=d$SMOKE,alc=d$ALCHOL)
+xx=load("~/Desktop/kk/suj.RData")
+dd$bmic=cut(dd$bmi,c(8,18,30,42))
+dd$agec=cut(dd$age,c(15,30,40,60,95))
+i=0
+cra=rep(NA,3)
+
+for(v in c('ptb','bmi','age')){
+  #if(length(unique(v))<6)tab=table(dd[,v],dd[,'out'])
+  #else
+  #{tab=table(cut(dd[,'v'],summary(dd[,'v'])), dd[,'out'])}
+  tab=table(dd[,c(v,'out')])
+  i=i+1
+  cra[i]=calc.gamma(tab)#assocstats(tab)$cramer
+}
+case='full'
+cramer=t(cra)
+for (u in c('sex','alc','smo','occ','hiv','edn')){
+x=dd[,u]
+for (t in unique(x)){
+  i=0
+  
+    dta=dd[x==t,]
+    case=rbind(case,paste(u,t,sep='-'))
+  
+  for(v in c('ptb','bmic','agec')){
+  #if(length(unique(dta[,v]))<6)tab=table(dta[,v],dta[,'out'])
+#else
+ #{ tab=table(cut(dta[,v],summary(dta[,v])), dta[,'out'])}
+  tab=table(dta[,c(v,'out')])
+    i=i+1
+cra[i]=calc.gamma(tab)#assocstats(tab)$cramer
+}
+cramer=rbind(cramer,t(cra))
+}
+}
+crr=cbind(case,cramer)
+crr
+
+#by(dd,dd$occ,function(x){
+  #print("WHEN OCCUPATION TYPE :")
+  #u=eval(parse(text=paste(as.character(dta,col1),sep="$")),envir=parent.frame())
+  #v=eval(parse(text=paste(as.character(dta,col2),sep="$")),envir=parent.frame())
+  
+  mosaicplot(tab,shade = TRUE)
+  ##agreementplot(tab)
+  #print(assocstats(tab))
+  #chisq.test(tab)
+  #write(fisher.test(tab))
+  #chisq.test(tab)$expected
+  dta=dd[dd$sex=="M",]
+    dta$out1=relevel(dta$out,ref="CURE")
+  f=multinom(out1~bmi+age+ptb,dta) 
+  z <- summary(f)$coefficients/summary(f)$standard.errors
+  p <- (1-pnorm(abs(z), 0, 1))/2
+  exp(summary(f)$coefficients)
+  #nd=data.frame(bmi=rep(seq(8,42,length.out=300),3),age=rep(60,900),ptb=rep(c("EPTB","S-TB","S+TB"),each=300))  
+  nd=data.frame(age=rep(seq(15,65,length.out=300),3),bmi=rep(18.5,900),ptb=rep(c("EPTB","S-TB","S+TB"),each=300))  
+  lp=cbind(nd,predict(f,newdata = nd,type="probs",se=TRUE))
+    lpp <- melt(lp, id.vars = c("ptb", "bmi","age"), value.name = "probability")
+    
+    
+    ggplot(lpp, aes(x = age, y = probability, colour = ptb)) +
+      geom_line() +
+      facet_grid(variable ~ ., scales="free")
+  
+  
+
+
+```
+```{r}
+s="A data table from Goodman (1986, p. 249) (referring to original
+data fromSrole,Langner,Michael,Oppler, andRennie1962)
+illustrates the further discussion (see Table 1).
+The proportions, pij = Nij=N, pi+ = Ni+ =N, and p+ j =
+N+ j=N are also frequently used as contingency table entries.
+The matrix P = (pij) of proportions found by relating the entries
+in Table 1 to their total, N = 1;660, is presented in Table
+2 (along with the marginal row and column).
+When the entity set,O, is a randomsample from a population,
+the contingencytableP = (pij ) is considered as a sample-based
+estimate to the underlying bivariate distribution involving the
+two categorical variables. To distinguish the underlying distribution
+parameters from the observed data entries, corresponding
+Greek symbols can be used: ¸ij , ¸i+ , and ¸+ j as the underlying
+population characteristics for observed pij , pi+ , and p+ j ,
+respectively.
+When the underlying distribution satisées the hypothesis of
+statistical independence
+¸ij = ¸i+ ¸+ j;
+the observed values may deviate from this because of sampling
+bias.To evaluatehow great the bias is, Pearson (1900a) proposed
+using his chi-squared measure of deviationwhich is equal, in this
+case, to
+À2 = N
+X
+i2 I
+X
+j2 J
+(pij ¡ ¸i+ ¸+ j)2
+¸i+ ¸+ j
+: (1)
+The distribution of this statistic converges to the chi-square distribution
+(with mn ¡ 1 degrees of freedom) when sampling is
+done according to the standard multinomial model.
+When the underlying marginal values, ¸i+ and ¸+ j , are unknown,
+as typically happens, they can be replaced with the empirically
+driven maximum-likelihood estimates,
+pi+ =
+X
+j2 J
+pij ; p+ j =
+X
+i2 I
+pij (2)
+so that À2 in (1) becomes NX2, where
+X2 =
+X
+i2 I
+X
+j2 J
+(pij ¡ pi+ p+ j )2
+pi+ p+ j
+(3)
+In the standard conditionsof multinomialsampling, the distribution
+of NX2 asymptotically converges to the À2 distribution,
+with (m ¡ 1)(n ¡ 1) degrees of freedom because of Equations
+(2). This convergence allows for testing in large samples the hypothesis
+of independence. For the data in Table 2, X2 = :0277,
+rather small a value to signal a deviationfrom the independence.
+112 General"
+inline_hook <- function (x) {
+  if (is.numeric(x)) {
+    x = knitr:::format_sci(x, "latex")
+    i = grep("[^0-9.,]", x)
+    x[i] = sprintf("\\ensuremath{%s}", x[i])
+    if (getOption("OutDec") != ".") 
+      x = sprintf("\\text{%s}", x)
+  }
+  if (is.numeric(x)) x = round(x, getOption("digits"))
+  x
+}
+for(x in split(s," ")) paste(inline_hook(x)," ")
+```
+
+Downloaded by [McMaster University] at 22:28 21 November 2014
+However, NX2 = 45:985, so that, with 3 £ 5 = 15 degrees of
+freedom and N = 1660 observations, the hypothesis of statistical
+independence is rejected with the level of signi¢cance
+.00005.
+Such examples of the obvious discordance between a very
+low value of X2 and very high level of con¢dence in rejecting
+the independence hypothesis may have contributed to the claim
+
+```{r}
+rnorm(5)
+```
+
+You can also embed plots, for example:
+
+```{r, echo=FALSE}
+plot(cars)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+
